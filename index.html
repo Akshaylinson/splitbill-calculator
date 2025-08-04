@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Split Bill Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: {
+                            pink: '#ff6ec7',
+                            blue: '#00f7ff',
+                            purple: '#9d50ff',
+                        },
+                        dark: '#0f0f1a',
+                    },
+                    fontFamily: {
+                        sans: ['"Rajdhani"', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .glow-text {
+            text-shadow: 0 0 8px rgba(255, 110, 199, 0.7);
+        }
+        .glow-box {
+            box-shadow: 0 0 15px rgba(157, 80, 255, 0.5);
+        }
+        .input-glow:focus {
+            box-shadow: 0 0 10px rgba(0, 247, 255, 0.5);
+        }
+        .neon-btn {
+            transition: all 0.3s ease;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 15px rgba(0, 247, 255, 0.7);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-gray-900 rounded-xl overflow-hidden glow-box">
+        <div class="bg-gradient-to-r from-neon-purple to-neon-pink p-6">
+            <h1 class="text-3xl font-bold text-center glow-text">SPLITRON 3000</h1>
+            <p class="text-center text-neon-blue mt-1">Futuristic Bill Splitter</p>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <!-- Total Bill Amount -->
+            <div class="space-y-2">
+                <label class="block text-neon-blue font-medium">Total Bill Amount ($)</label>
+                <input type="number" id="totalAmount" class="w-full bg-gray-800 border border-neon-purple rounded-lg px-4 py-3 text-white focus:outline-none input-glow" placeholder="e.g., 120.00" step="0.01">
+            </div>
+
+            <!-- Number of People -->
+            <div class="space-y-2">
+                <label class="block text-neon-blue font-medium">Number of People</label>
+                <input type="number" id="numPeople" class="w-full bg-gray-800 border border-neon-purple rounded-lg px-4 py-3 text-white focus:outline-none input-glow" placeholder="e.g., 4" min="1">
+            </div>
+
+            <!-- Tip Percentage -->
+            <div class="space-y-2">
+                <label class="block text-neon-blue font-medium">Tip Percentage (%)</label>
+                <div class="flex space-x-2">
+                    <button data-tip="10" class="tip-btn flex-1 bg-gray-800 hover:bg-neon-purple text-white py-2 rounded-lg neon-btn">10%</button>
+                    <button data-tip="15" class="tip-btn flex-1 bg-gray-800 hover:bg-neon-purple text-white py-2 rounded-lg neon-btn">15%</button>
+                    <button data-tip="18" class="tip-btn flex-1 bg-neon-purple text-white py-2 rounded-lg neon-btn">18%</button>
+                    <button data-tip="20" class="tip-btn flex-1 bg-gray-800 hover:bg-neon-purple text-white py-2 rounded-lg neon-btn">20%</button>
+                </div>
+                <div class="flex items-center mt-2">
+                    <input type="number" id="customTip" class="flex-1 bg-gray-800 border border-neon-purple rounded-lg px-4 py-3 text-white focus:outline-none input-glow" placeholder="Custom %" min="0">
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="space-y-2">
+                <label class="block text-neon-blue font-medium">Payment Method</label>
+                <select id="paymentMethod" class="w-full bg-gray-800 border border-neon-purple rounded-lg px-4 py-3 text-white focus:outline-none input-glow">
+                    <option value="even">Split Evenly</option>
+                    <option value="itemized">Itemized Split</option>
+                    <option value="random">Random Payer</option>
+                    <option value="custom">Custom Shares</option>
+                </select>
+            </div>
+
+            <!-- Itemized Expenses (hidden by default) -->
+            <div id="itemizedSection" class="hidden space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-neon-blue font-medium">Itemized Expenses</h3>
+                    <button id="addItemBtn" class="bg-neon-purple text-white px-3 py-1 rounded-lg text-sm neon-btn">+ Add Item</button>
+                </div>
+                <div id="itemsContainer" class="space-y-3">
+                    <!-- Items will be added here dynamically -->
+                </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <button id="calculateBtn" class="w-full bg-gradient-to-r from-neon-blue to-neon-purple text-white font-bold py-3 rounded-lg neon-btn hover:from-neon-purple hover:to-neon-pink transition-all duration-300">
+                CALCULATE SHARE
+            </button>
+
+            <!-- Results Section -->
+            <div id="results" class="hidden space-y-4 p-4 bg-gray-800 rounded-lg border border-neon-blue">
+                <h3 class="text-neon-pink font-bold text-lg text-center">SPLIT RESULTS</h3>
+                <div id="resultContent" class="space-y-2">
+                    <!-- Results will be displayed here -->
+                </div>
+                <div class="pt-2 border-t border-neon-purple">
+                    <button id="shareBtn" class="w-full bg-neon-pink text-white py-2 rounded-lg neon-btn">SHARE RESULTS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const totalAmountInput = document.getElementById('totalAmount');
+            const numPeopleInput = document.getElementById('numPeople');
+            const customTipInput = document.getElementById('customTip');
+            const tipButtons = document.querySelectorAll('.tip-btn');
+            const paymentMethodSelect = document.getElementById('paymentMethod');
+            const itemizedSection = document.getElementById('itemizedSection');
+            const itemsContainer = document.getElementById('itemsContainer');
+            const addItemBtn = document.getElementById('addItemBtn');
+            const calculateBtn = document.getElementById('calculateBtn');
+            const resultsSection = document.getElementById('results');
+            const resultContent = document.getElementById('resultContent');
+            const shareBtn = document.getElementById('shareBtn');
+
+            // Variables
+            let selectedTip = 18;
+            let items = [];
+
+            // Event Listeners
+            tipButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    tipButtons.forEach(btn => btn.classList.remove('bg-neon-purple', 'text-white'));
+                    tipButtons.forEach(btn => btn.classList.add('bg-gray-800'));
+                    this.classList.remove('bg-gray-800');
+                    this.classList.add('bg-neon-purple', 'text-white');
+                    selectedTip = parseInt(this.dataset.tip);
+                    customTipInput.value = '';
+                });
+            });
+
+            customTipInput.addEventListener('input', function() {
+                if (this.value) {
+                    tipButtons.forEach(btn => {
+                        btn.classList.remove('bg-neon-purple', 'text-white');
+                        btn.classList.add('bg-gray-800');
+                    });
+                    selectedTip = parseFloat(this.value) || 0;
+                }
+            });
+
+            paymentMethodSelect.addEventListener('change', function() {
+                if (this.value === 'itemized') {
+                    itemizedSection.classList.remove('hidden');
+                    if (items.length === 0) {
+                        addNewItem();
+                    }
+                } else {
+                    itemizedSection.classList.add('hidden');
+                }
+            });
+
+            addItemBtn.addEventListener('click', addNewItem);
+
+            calculateBtn.addEventListener('click', calculateSplit);
+
+            shareBtn.addEventListener('click', shareResults);
+
+            // Functions
+            function addNewItem() {
+                const itemId = Date.now();
+                const itemElement = document.createElement('div');
+                itemElement.className = 'flex items-center space-x-2';
+                itemElement.innerHTML = `
+                    <input type="text" placeholder="Item name" class="flex-1 bg-gray-800 border border-neon-purple rounded-lg px-3 py-2 text-white focus:outline-none input-glow">
+                    <input type="number" placeholder="Price ($)" step="0.01" class="w-24 bg-gray-800 border border-neon-purple rounded-lg px-3 py-2 text-white focus:outline-none input-glow">
+                    <select class="bg-gray-800 border border-neon-purple rounded-lg px-2 py-2 text-white focus:outline-none input-glow">
+                        ${Array.from({length: parseInt(numPeopleInput.value) || 1}, (_, i) => 
+                            `<option value="${i+1}">Person ${i+1}</option>`).join('')}
+                    </select>
+                    <button class="remove-item bg-gray-700 text-neon-pink px-2 py-1 rounded-lg hover:bg-neon-pink hover:text-white transition-colors" data-id="${itemId}">
+                        ×
+                    </button>
+                `;
+                itemElement.querySelector('.remove-item').addEventListener('click', function() {
+                    itemsContainer.removeChild(itemElement);
+                    items = items.filter(item => item.id !== itemId);
+                });
+                itemsContainer.appendChild(itemElement);
+                items.push({
+                    id: itemId,
+                    element: itemElement
+                });
+            }
+
+            function calculateSplit() {
+                const totalAmount = parseFloat(totalAmountInput.value) || 0;
+                const numPeople = parseInt(numPeopleInput.value) || 1;
+                const tipPercentage = selectedTip;
+                const paymentMethod = paymentMethodSelect.value;
+
+                if (totalAmount <= 0 || numPeople <= 0) {
+                    alert('Please enter valid amounts');
+                    return;
+                }
+
+                const tipAmount = totalAmount * (tipPercentage / 100);
+                const totalWithTip = totalAmount + tipAmount;
+
+                let resultsHTML = '';
+                
+                if (paymentMethod === 'even') {
+                    const share = totalWithTip / numPeople;
+                    resultsHTML = `
+                        <div class="text-center mb-4">
+                            <p class="text-neon-blue">Total: <span class="text-white">$${totalAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Tip (${tipPercentage}%): <span class="text-white">$${tipAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Total with Tip: <span class="text-white font-bold">$${totalWithTip.toFixed(2)}</span></p>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-neon-pink font-medium">Each person pays:</p>
+                            ${Array.from({length: numPeople}, (_, i) => 
+                                `<p class="flex justify-between"><span>Person ${i+1}:</span> <span class="font-bold">$${share.toFixed(2)}</span></p>`
+                            ).join('')}
+                        </div>
+                    `;
+                } else if (paymentMethod === 'random') {
+                    const randomPerson = Math.floor(Math.random() * numPeople) + 1;
+                    resultsHTML = `
+                        <div class="text-center mb-4">
+                            <p class="text-neon-blue">Total: <span class="text-white">$${totalAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Tip (${tipPercentage}%): <span class="text-white">$${tipAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Total with Tip: <span class="text-white font-bold">$${totalWithTip.toFixed(2)}</span></p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-neon-pink font-medium">Randomly selected payer:</p>
+                            <p class="text-2xl font-bold text-neon-blue">Person ${randomPerson}</p>
+                            <p class="text-sm">pays $${totalWithTip.toFixed(2)}</p>
+                        </div>
+                    `;
+                } else if (paymentMethod === 'itemized') {
+                    // Collect item data
+                    const itemData = Array.from(itemsContainer.querySelectorAll('.flex.items-center')).map(itemEl => {
+                        const inputs = itemEl.querySelectorAll('input, select');
+                        return {
+                            name: inputs[0].value || 'Unnamed item',
+                            price: parseFloat(inputs[1].value) || 0,
+                            person: parseInt(inputs[2].value) || 1
+                        };
+                    });
+
+                    // Calculate each person's share
+                    const personShares = Array(numPeople).fill(0).map((_, i) => {
+                        const personNum = i + 1;
+                        const personItems = itemData.filter(item => item.person === personNum);
+                        const subtotal = personItems.reduce((sum, item) => sum + item.price, 0);
+                        const personTip = subtotal * (tipPercentage / 100);
+                        return {
+                            subtotal,
+                            tip: personTip,
+                            total: subtotal + personTip
+                        };
+                    });
+
+                    // Generate results HTML
+                    resultsHTML = `
+                        <div class="mb-4">
+                            <p class="text-neon-blue">Total: <span class="text-white">$${totalAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Tip (${tipPercentage}%): <span class="text-white">$${tipAmount.toFixed(2)}</span></p>
+                            <p class="text-neon-blue">Total with Tip: <span class="text-white font-bold">$${totalWithTip.toFixed(2)}</span></p>
+                        </div>
+                        <div class="space-y-4">
+                            ${personShares.map((share, i) => `
+                                <div class="bg-gray-700 p-3 rounded-lg">
+                                    <p class="text-neon-pink font-medium mb-2">Person ${i+1}:</p>
+                                    <p class="flex justify-between"><span>Subtotal:</span> <span>$${share.subtotal.toFixed(2)}</span></p>
+                                    <p class="flex justify-between"><span>Tip:</span> <span>$${share.tip.toFixed(2)}</span></p>
+                                    <p class="flex justify-between font-bold mt-1"><span>Total:</span> <span class="text-neon-blue">$${share.total.toFixed(2)}</span></p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                resultContent.innerHTML = resultsHTML;
+                resultsSection.classList.remove('hidden');
+            }
+
+            function shareResults() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Split Bill Results',
+                        text: 'Check out how we split the bill!',
+                        url: window.location.href
+                    }).catch(err => {
+                        console.log('Error sharing:', err);
+                        copyToClipboard();
+                    });
+                } else {
+                    copyToClipboard();
+                }
+            }
+
+            function copyToClipboard() {
+                const resultText = resultContent.innerText;
+                navigator.clipboard.writeText(resultText).then(() => {
+                    alert('Results copied to clipboard!');
+                }).catch(err => {
+                    console.error('Failed to copy:', err);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
